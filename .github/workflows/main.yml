@@ -1,0 +1,37 @@
+name: Weekly Trends (09:00 São Paulo)
+on:
+  schedule:
+    - cron: "0 12 * * MON"   # 12:00 UTC = 09:00 SP
+  workflow_dispatch: {}       # botão "Run workflow"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Create GCP credentials.json
+        run: |
+          printf "%s" "${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}" > trends-internacionais-62b79ce62166.json
+
+      - name: Run Top20 pipeline
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GOOGLE_SHEETS_TITLE: ${{ secrets.GOOGLE_SHEETS_TITLE }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: trends-internacionais-62b79ce62166.json
+          APIFY_COUNTRIES: ${{ secrets.APIFY_COUNTRIES }}
+          APIFY_PERIOD: ${{ secrets.APIFY_PERIOD }}
+          APIFY_MAX_ITEMS: ${{ secrets.APIFY_MAX_ITEMS }}
+          TOP_N: ${{ secrets.TOP_N }}
+          REGION: ${{ secrets.REGION }}
+          LANG_FILTER: ${{ secrets.LANG_FILTER }}
+        run: python trends_pipeline.py
